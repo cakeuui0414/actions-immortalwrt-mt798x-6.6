@@ -87,7 +87,8 @@ jobs:
 
             const output = JSON.stringify(result || []);
             console.log('Final result:', output);
-            core.setOutput('result', output);
+            // github-script 会用脚本返回值覆盖 result 输出，必须 return 而不是 core.setOutput
+            return result || [];
 
       - name: Verify output
         env:
