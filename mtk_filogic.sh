@@ -60,6 +60,14 @@ if [ -f "$CLOUDFLARED_MAKEFILE" ]; then
     "$CLOUDFLARED_MAKEFILE"
 fi
 
+# 25.12 feed 的 rust 1.96.0 默认下载预编译 LLVM（download-ci-llvm=true），
+# 但 Rust 上游已清理该版本的 CI 产物，下载 404 导致 rust/host 编译失败。
+# 与 OpenWrt master 保持一致，改为从源码构建 LLVM。
+RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"
+if [ -f "$RUST_MAKEFILE" ]; then
+  sed -i 's|--set=llvm.download-ci-llvm=true|--set=llvm.download-ci-llvm=false|' "$RUST_MAKEFILE"
+fi
+
 git clone https://github.com/rchen14b/luci-theme-glass.git package/luci-theme-glass
 
 # QModem UI: 上游 overview.js / qmodem-next.css 自 2025-11 未变，继续整文件替换
