@@ -51,9 +51,19 @@ git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
 
 git clone https://github.com/rchen14b/luci-theme-glass.git package/luci-theme-glass
 
+# QModem UI: 上游 overview.js / qmodem-next.css 自 2025-11 未变，继续整文件替换
 cp "$GITHUB_WORKSPACE"/QModem/qmodem-next.css feeds/qmodem/luci/luci-app-qmodem-next/htdocs/luci-static/resources/qmodem/qmodem-next.css
 cp "$GITHUB_WORKSPACE"/QModem/overview.js feeds/qmodem/luci/luci-app-qmodem-next/htdocs/luci-static/resources/view/qmodem/overview.js
-cp "$GITHUB_WORKSPACE"/QModem/quectel.sh feeds/qmodem/application/qmodem/files/usr/share/qmodem/vendor/quectel.sh
+
+# QModem vendor 脚本：基于上游当前版本打小补丁，保留新版 helper / 5G LAN 等改动
+QMODEM_VENDOR="feeds/qmodem/application/qmodem/files/usr/share/qmodem/vendor/quectel.sh"
+if [ -f "$QMODEM_VENDOR" ]; then
+  patch -p1 -d feeds/qmodem --forward --batch --no-backup-if-mismatch \
+    < "$GITHUB_WORKSPACE/QModem/quectel.sh.patch" \
+    || echo "WARNING: QModem quectel.sh patch failed; upstream file kept"
+else
+  echo "WARNING: $QMODEM_VENDOR not found; skip QModem patch"
+fi
 
 # compile and build
 # make download -j8

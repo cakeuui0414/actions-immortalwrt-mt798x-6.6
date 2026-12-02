@@ -1,0 +1,54 @@
+--- a/application/qmodem/files/usr/share/qmodem/vendor/quectel.sh
++++ b/application/qmodem/files/usr/share/qmodem/vendor/quectel.sh
+@@ -435,15 +435,15 @@
+     #ISP（互联网服务提供商）
+     cmd_cops_numeric "$at_port" > /dev/null 2>&1
+     isp=$(cmd_cops_query "$at_port" | sed -n '2p' | awk -F'"' '{print $2}')
+-    # if [ "$isp" = "CHN-CMCC" ] || [ "$isp" = "CMCC" ]|| [ "$isp" = "46000" ]; then
+-    #     isp="中国移动"
+-    # # elif [ "$isp" = "CHN-UNICOM" ] || [ "$isp" = "UNICOM" ] || [ "$isp" = "46001" ]; then
+-    # elif [ "$isp" = "CHN-UNICOM" ] || [ "$isp" = "CUCC" ] || [ "$isp" = "46001" ]; then
+-    #     isp="中国联通"
+-    # # elif [ "$isp" = "CHN-CT" ] || [ "$isp" = "CT" ] || [ "$isp" = "46011" ]; then
+-    # elif [ "$isp" = "CHN-TELECOM" ] || [ "$isp" = "CTCC" ] || [ "$isp" = "46011" ]; then
+-    #     isp="中国电信"
+-    # fi
++    if [ "$isp" = "CHN-CMCC" ] || [ "$isp" = "CMCC" ] || [ "$isp" = "46000" ] || [ "$isp" = "46002" ] || [ "$isp" = "46004" ] || [ "$isp" = "46007" ] || [ "$isp" = "46008" ]; then
++        isp="中国移动"
++    elif [ "$isp" = "CHN-UNICOM" ] || [ "$isp" = "UNICOM" ] || [ "$isp" = "CUCC" ] || [ "$isp" = "46001" ] || [ "$isp" = "46006" ]; then
++        isp="中国联通"
++    elif [ "$isp" = "CHN-CT" ] || [ "$isp" = "CHN-TELECOM" ] || [ "$isp" = "CT" ] || [ "$isp" = "CTCC" ] || [ "$isp" = "46003" ] || [ "$isp" = "46011" ]; then
++        isp="中国电信"
++    elif [ "$isp" = "CBN" ] || [ "$isp" = "46015" ]; then
++        isp="中国广电"
++    fi
+ 
+     #SIM Number（SIM卡号码，手机号）
+ 	sim_number=$(cmd_cnum "$at_port" | sed -n '2p' | awk -F'"' '{print $4}')
+@@ -487,6 +487,17 @@
+ {
+     m_debug  "Quectel network info"
+ 
++    # 签约速率（部分 Quectel 模组支持）
++    response_qos=$(at "$at_port" 'AT+CGEQOSRDP=1' | grep '+CGEQOSRDP:')
++    if [ -n "$response_qos" ]; then
++        dl_rate=$(printf '%s\n' "$response_qos" | awk -F',' '{print $7}' | sed 's/\r//g')
++        ul_rate=$(printf '%s\n' "$response_qos" | awk -F',' '{print $8}' | sed 's/\r//g')
++        dl_rate_mbps=$(echo "$dl_rate/1000" | bc -l 2>/dev/null | awk '{printf "%.2f", $0}')
++        ul_rate_mbps=$(echo "$ul_rate/1000" | bc -l 2>/dev/null | awk '{printf "%.2f", $0}')
++        add_plain_info_entry "DL QoS Rate" "${dl_rate_mbps} Mbps" "Download QoS Rate"
++        add_plain_info_entry "UL QoS Rate" "${ul_rate_mbps} Mbps" "Upload QoS Rate"
++    fi
++
+     #Connect Status（连接状态）
+ 
+     #Network Type（网络类型）
+@@ -823,7 +834,7 @@
+     hex_band=$1
+     hex=$(echo $hex_band | grep -o "[0-9A-F]\{1,16\}")
+     if [ -z "$hex" ]; then
+-        retrun
++        return
+     fi
+     band_list=""
+     bin=$(echo "ibase=16;obase=2;$hex" | bc)
