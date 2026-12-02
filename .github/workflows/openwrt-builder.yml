@@ -26,7 +26,7 @@ jobs:
     uses: ./.github/workflows/image-builder.yml
     with:
       repo_url: https://github.com/chasey-dev/immortalwrt-mt798x-rebase
-      repo_branch: 25.12
+      repo_branch: "25.12"
       config_file: mtk_filogic.config
       diy_p1_sh: diy-part1.sh
       diy_p2_sh: mtk_filogic.sh
