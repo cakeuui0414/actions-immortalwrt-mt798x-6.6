@@ -1,6 +1,6 @@
-# 🖥️ ImmortalWrt 24.10 (6.6 内核) 多设备固件
+# 🖥️ ImmortalWrt 25.12 (6.12 内核) 多设备固件
 
-&gt; 基于 padavanonly/immortalwrt-mt798x-24.10，支持 **Cudy TR3000 v1** / **CMCC RAX3000M** / **H3C NX30 Pro**
+&gt; 基于 chasey-dev/immortalwrt-mt798x-rebase（25.12 分支），支持 **Cudy TR3000 v1** / **CMCC RAX3000M** / **H3C NX30 Pro**
 
 ---
 
@@ -42,7 +42,7 @@
 | 🔑 登录密码 | 无 |
 | 📶 WiFi 名称 | `immortalwrt-2.4G` / `immortalwrt-5G` |
 | 📶 WiFi 密码 | 无 |
-| 🐧 内核版本 | 6.6 |
+| 🐧 内核版本 | 6.12 |
 
 ---
 
@@ -70,7 +70,7 @@
 
 - ☁️ [Microsoft Azure](https://azure.microsoft.com)
 - 🏗️ [GitHub Actions](https://github.com/features/actions)
-- 💻 [padavanonly](https://github.com/padavanonly/immortalwrt-mt798x-6.6)
+- 💻 [chasey-dev](https://github.com/chasey-dev/immortalwrt-mt798x-rebase)
 - 🔧 [VIKINGYFY](https://github.com/VIKINGYFY/OpenWRT-CI)
 - 📋 [P3TERX](https://github.com/P3TERX/Actions-OpenWrt)
 - 🚀 [softprops/action-gh-release](https://github.com/softprops/action-gh-release)

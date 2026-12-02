@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# git clone -b openwrt-24.10-6.6 --single-branch --filter=blob:none https://github.com/padavanonly/immortalwrt-mt798x-24.10 immortalwrt-mt798x-24.10
-# cd immortalwrt-mt798x-24.10
+# git clone -b 25.12 --single-branch --filter=blob:none https://github.com/chasey-dev/immortalwrt-mt798x-rebase immortalwrt-mt798x-rebase
+# cd immortalwrt-mt798x-rebase
 
 # git config --local https.proxy socks5://host.docker.internal:1080
 
@@ -29,16 +29,22 @@ git clone https://github.com/Openwrt-Passwall/openwrt-passwall2 package/passwall
 # git clone https://github.com/asvow/luci-app-tailscale package/luci-app-tailscale
 
 # Modify default IP
-sed -i 's/192.168.6.1/10.0.0.1/g' package/base-files/files/bin/config_generate
+# 24.10 默认 192.168.6.1；25.12 改回 192.168.1.1，两种都覆盖
+sed -i -e 's/192\.168\.6\.1/10.0.0.1/g' -e 's/192\.168\.1\.1/10.0.0.1/g' package/base-files/files/bin/config_generate
 
 # defconfig
 # cp -f ../.config .config
 # cp -f defconfig/mt7981-ax3000.config .config
-sed -i 's|IMG_PREFIX:=|IMG_PREFIX:=$(shell TZ="Asia/Shanghai" date +"%Y%m%d")-24.10-6.6-|' include/image.mk
+sed -i 's|IMG_PREFIX:=|IMG_PREFIX:=$(shell TZ="Asia/Shanghai" date +"%Y%m%d")-25.12-|' include/image.mk
 # make menuconfig
 
 # Fix libxcrypt build error with musl fortify
-sed -i '/^PKG_NAME:=libxcrypt/a PKG_FORTIFY_SOURCE:=0' package/feeds/packages/libxcrypt/Makefile
+# 25.12 已将 libxcrypt 移入 core: package/libs/xcrypt/libxcrypt，旧 feed 路径可能仍存在
+for f in package/libs/xcrypt/libxcrypt/Makefile package/feeds/packages/libxcrypt/Makefile; do
+  if [ -f "$f" ]; then
+    sed -i '/^PKG_NAME:=libxcrypt/a PKG_FORTIFY_SOURCE:=0' "$f"
+  fi
+done
 
 rm -rf feeds/packages/lang/golang
 git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
