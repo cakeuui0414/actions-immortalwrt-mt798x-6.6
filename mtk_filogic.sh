@@ -49,6 +49,17 @@ done
 rm -rf feeds/packages/lang/golang
 git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
 
+# cloudflared 2026.10.6 要求 Go >= 1.27.3，但当前 toolchain 是 1.26.x；
+# 固定到最后一个支持 Go 1.26 的版本，避免 golang1.27/host 依赖不存在导致编译失败
+CLOUDFLARED_MAKEFILE="feeds/packages/net/cloudflared/Makefile"
+if [ -f "$CLOUDFLARED_MAKEFILE" ]; then
+  sed -i \
+    -e 's|^PKG_VERSION:=.*|PKG_VERSION:=2026.10.0|' \
+    -e 's|^PKG_HASH:=.*|PKG_HASH:=60203c146da07015fda8b1c583939828913f1310d63716666124a89c0f86bd8c|' \
+    -e 's|^PKG_BUILD_DEPENDS:=golang1.27/host|PKG_BUILD_DEPENDS:=golang/host|' \
+    "$CLOUDFLARED_MAKEFILE"
+fi
+
 git clone https://github.com/rchen14b/luci-theme-glass.git package/luci-theme-glass
 
 # QModem UI: 上游 overview.js / qmodem-next.css 自 2025-11 未变，继续整文件替换
