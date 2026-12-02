@@ -148,9 +148,16 @@ jobs:
           echo -e "$(nproc) thread compile"
           make -j$(nproc) || make -j1 || make -j1 V=s
           
-          # 多设备模式：提取所有设备名（截断防超长）
-          DEVICES=$(grep '^CONFIG_TARGET.*DEVICE.*=y' .config | sed -r 's/.*DEVICE_(.*)=y/\1/' | tr '\n' '_' | sed 's/_$//' | cut -c1-50)
-          [ -n "$DEVICES" ] && echo "DEVICE_NAME=$DEVICES" >> $GITHUB_ENV || echo "DEVICE_NAME=multi-profile" >> $GITHUB_ENV
+          # 多设备模式：只提取 CONFIG_TARGET_DEVICE_*_DEVICE_* 的设备定义，
+          # 排除 CONFIG_TARGET_PER_DEVICE_ROOTFS 等非设备项；一次提取供 Artifact 名称与 Release 说明共用
+          DEVICES=$(sed -n 's/^CONFIG_TARGET_DEVICE_.*_DEVICE_\([^=]*\)=y$/\1/p' .config)
+          if [ -n "$DEVICES" ]; then
+            echo "DEVICE_NAME=$(printf '%s' "$DEVICES" | tr '\n' '_' | cut -c1-50 | sed 's/_$//')" >> $GITHUB_ENV
+            echo "DEVICE_LIST=$(printf '%s' "$DEVICES" | sed 's/_/ /g' | paste -sd, -)" >> $GITHUB_ENV
+          else
+            echo "DEVICE_NAME=multi-profile" >> $GITHUB_ENV
+            echo "DEVICE_LIST=multi-profile" >> $GITHUB_ENV
+          fi
           echo "FILE_DATE=$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV
           echo "status=success" >> $GITHUB_OUTPUT
 
@@ -189,8 +196,8 @@ jobs:
           echo "release_tag=$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT
           touch "${RELEASE_FILE}"
           
-          # 生成设备列表
-          DEVICE_LIST=$(cd openwrt && grep '^CONFIG_TARGET.*DEVICE.*=y' .config | sed -r 's/.*DEVICE_(.*)=y/\1/' | sed 's/_/ /g' | tr '\n' ', ' | sed 's/, $//' || echo "multi-profile")
+          # 设备列表由编译步骤统一提取，此处直接复用，避免重复解析导致多余 ROOTFS 项或尾部逗号
+          DEVICE_LIST="${DEVICE_LIST:-multi-profile}"
           
           BADGE=$(mktemp)
           cat > "$BADGE" << EOF
