@@ -70,18 +70,6 @@ if [ -f "$RUBY_MAKEFILE" ]; then
   sed -i '/^PKG_NAME:=ruby/a PKG_DT_RELR:=0' "$RUBY_MAKEFILE"
 fi
 
-# 25.12 上游把 l1util 拆成独立包（l1parser 提供，且在 filogic DEFAULT_PACKAGES 中），
-# 但 mtwifi-cfg 的 Makefile 仍自带旧的 l1util 安装行，两个包都提供
-# sbin/l1util 与 sbin/l1dat，APK 镜像打包时报 "trying to overwrite ... owned by l1util"。
-# 移除 mtwifi-cfg 中重复的两行，仅保留其独有的 l1dat_parser.lua。
-MTWIFI_CFG_MAKEFILE="package/mtk/applications/mtwifi-cfg/Makefile"
-if [ -f "$MTWIFI_CFG_MAKEFILE" ]; then
-  sed -i \
-    -e '/files\/l1util\/l1util/d' \
-    -e '/l1util .*sbin\/l1dat/d' \
-    "$MTWIFI_CFG_MAKEFILE"
-fi
-
 git clone https://github.com/rchen14b/luci-theme-glass.git package/luci-theme-glass
 
 # QModem UI: 上游 overview.js / qmodem-next.css 自 2025-11 未变，继续整文件替换
