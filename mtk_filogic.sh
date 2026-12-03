@@ -46,26 +46,28 @@ for f in package/libs/xcrypt/libxcrypt/Makefile package/feeds/packages/libxcrypt
   fi
 done
 
+# 25.12 feed 的包（cloudflared/tailscale/adguardhome 等）依赖 golang1.27/host，
+# 用 1.27 分支提供该依赖名，同时满足 cloudflared 2026.10.6 的 Go >= 1.27.3 要求
 rm -rf feeds/packages/lang/golang
-git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
+git clone https://github.com/kenzok8/golang -b 1.27 feeds/packages/lang/golang
 
-# cloudflared 2026.10.6 要求 Go >= 1.27.3，但当前 toolchain 是 1.26.x；
-# 固定到最后一个支持 Go 1.26 的版本，避免 golang1.27/host 依赖不存在导致编译失败
-CLOUDFLARED_MAKEFILE="feeds/packages/net/cloudflared/Makefile"
-if [ -f "$CLOUDFLARED_MAKEFILE" ]; then
-  sed -i \
-    -e 's|^PKG_VERSION:=.*|PKG_VERSION:=2026.10.0|' \
-    -e 's|^PKG_HASH:=.*|PKG_HASH:=60203c146da07015fda8b1c583939828913f1310d63716666124a89c0f86bd8c|' \
-    -e 's|^PKG_BUILD_DEPENDS:=golang1.27/host|PKG_BUILD_DEPENDS:=golang/host|' \
-    "$CLOUDFLARED_MAKEFILE"
-fi
-
-# 25.12 feed 的 rust 1.96.0 默认下载预编译 LLVM（download-ci-llvm=true），
-# 但 Rust 上游已清理该版本的 CI 产物，下载 404 导致 rust/host 编译失败。
-# 与 OpenWrt master 保持一致，改为从源码构建 LLVM。
+# 25.12 feed 的 rust 1.96.0 预编译 LLVM CI 产物已被 Rust 上游清理（404），
+# 升到 1.96.1（OpenWrt master 同版本），其预编译 LLVM 仍可下载，
+# 保留 download-ci-llvm=true 直接走预编译包，避免源码编译 LLVM 耗时数小时。
 RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"
 if [ -f "$RUST_MAKEFILE" ]; then
-  sed -i 's|--set=llvm.download-ci-llvm=true|--set=llvm.download-ci-llvm=false|' "$RUST_MAKEFILE"
+  sed -i \
+    -e 's|^PKG_VERSION:=.*|PKG_VERSION:=1.96.1|' \
+    -e 's|^PKG_HASH:=.*|PKG_HASH:=77a6ff3003a4ad0cb00697b043c879e3e1a15d945b1a1f63818903bfc3fa8b98|' \
+    "$RUST_MAKEFILE"
+fi
+
+# ruby 3.4.13 的 configure 在 -Werror 下做链接测试，而 25.12 的 CONFIG_PKG_DT_RELR
+# 会加 -zpack-relative-relocs，本机 bfd ld 不支持并输出告警，导致测试失败。
+# 用 per-package 开关关闭 ruby 的 DT_RELR，不影响其它包。
+RUBY_MAKEFILE="feeds/packages/lang/ruby/Makefile"
+if [ -f "$RUBY_MAKEFILE" ]; then
+  sed -i '/^PKG_NAME:=ruby/a PKG_DT_RELR:=0' "$RUBY_MAKEFILE"
 fi
 
 git clone https://github.com/rchen14b/luci-theme-glass.git package/luci-theme-glass
